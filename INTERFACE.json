@@ -1,0 +1,78 @@
+{
+  "function": "decide",
+  "input_fields": {
+    "ticket_id": "string",
+    "customer_email": "string",
+    "message": "string",
+    "order_data": "string",
+    "return_items": "string",
+    "virtual_now": "string"
+  },
+  "output_fields": {
+    "decision": "string",
+    "reasoning": "string",
+    "status": "string",
+    "reply_message": "string"
+  },
+  "requirements": [
+    {
+      "id": "R11",
+      "rule": "Hand to a person",
+      "text": "An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision."
+    },
+    {
+      "id": "R4",
+      "rule": "Final sale",
+      "text": "Final-sale items cannot be returned unless defective."
+    },
+    {
+      "id": "R3",
+      "rule": "Defects",
+      "text": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
+    },
+    {
+      "id": "R2",
+      "rule": "Late returns",
+      "text": "Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies."
+    },
+    {
+      "id": "R10",
+      "rule": "Approval",
+      "text": "Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "id": "R7",
+      "rule": "Incomplete returns",
+      "text": "An item returned without parts it was sold with gets a 15% deduction on that item."
+    },
+    {
+      "id": "R5",
+      "rule": "Shipping",
+      "text": "When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+    },
+    {
+      "id": "R6",
+      "rule": "Cap",
+      "text": "A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    }
+  ],
+  "examples": [
+    {
+      "input": {
+        "ticket_id": "T-100",
+        "customer_email": "test@example.com",
+        "message": "I want to return my jacket.",
+        "order_data": "{\"order_id\": \"O-1\", \"delivery_date\": \"2026-11-01\", \"items\": [{\"name\": \"Jacket\", \"price_cents\": 10000, \"final_sale\": false}]}",
+        "return_items": "[{\"name\": \"Jacket\", \"condition\": \"unused\", \"missing_parts\": false}]",
+        "virtual_now": "2026-11-10T00:00:00Z"
+      },
+      "output": {
+        "decision": "refund",
+        "reasoning": "Returned within window, unused, under $250 approval limit.",
+        "status": "solved",
+        "reply_message": "Your refund has been processed according to our standard returns policy (R2). Halden Trail Support"
+      },
+      "rule": "R2"
+    }
+  ]
+}

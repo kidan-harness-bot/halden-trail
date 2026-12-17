@@ -1,0 +1,23 @@
+{
+  "files": [
+    {
+      "path": "app/policy.py",
+      "purpose": "Implements the core decision-making logic for return requests based on business rules.",
+      "rules": [
+        "Must define decide(case: dict) -> dict",
+        "Must handle R11 (human escalation) as the highest priority",
+        "Must implement R2, R3, R4, R5, R6, R7, and R10 logic",
+        "Must return a JSON object with decision, reasoning, status, and reply_message"
+      ]
+    },
+    {
+      "path": "app/utils.py",
+      "purpose": "Helper functions for date parsing, currency calculations, and order data processing.",
+      "rules": [
+        "Provide a function to calculate days between delivery and virtual_now",
+        "Provide a function to parse JSON strings from input_fields",
+        "Provide a function to check for high-risk keywords or patterns"
+      ]
+    }
+  ]
+}
