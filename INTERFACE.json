@@ -1,78 +1,292 @@
 {
   "function": "decide",
   "input_fields": {
-    "ticket_id": "string",
-    "customer_email": "string",
-    "message": "string",
-    "order_data": "string",
-    "return_items": "string",
-    "virtual_now": "string"
+    "days_since_delivery": "Integer number of days since the order was delivered (delivery day is day 0).",
+    "paid_cents": "Integer cents paid for the returned items.",
+    "already_refunded_cents": "Integer cents already refunded or credited on these items.",
+    "is_final_sale": "Boolean indicating if the item is final sale.",
+    "is_defective": "Boolean indicating if the item is defective in normal use.",
+    "defect_within_one_year": "Boolean indicating if the defect is reported within 1 year from delivery.",
+    "is_unused": "Boolean indicating if the item is unused.",
+    "missing_parts": "Boolean indicating if the item is missing parts it was sold with.",
+    "halden_trail_error": "Boolean indicating if the return is due to Halden Trail's error (wrong item, damaged on arrival, defective).",
+    "injury_safety_incident": "Boolean indicating if there is an injury or safety incident.",
+    "legal_threat": "Boolean indicating if there is a legal threat.",
+    "open_payment_dispute": "Boolean indicating if there is an open payment dispute.",
+    "customer_returns_last_90_days": "Integer count of returns by the same customer in the last 90 days.",
+    "is_gift_return": "Boolean indicating if it is a gift return.",
+    "replacement_out_of_stock_or_declined": "Boolean indicating if a replacement item is out of stock or declined by the customer."
   },
   "output_fields": {
-    "decision": "string",
-    "reasoning": "string",
-    "status": "string",
-    "reply_message": "string"
+    "action": "String action to take (e.g., 'refund', 'store_credit', 'exchange', 'ask_customer', 'hand_to_person', 'request_approval')",
+    "amount_cents": "Integer cents for the financial action (0 if no money moves).",
+    "rules": "List of rule IDs that the decision rests on (e.g., ['R2'])"
   },
   "requirements": [
     {
-      "id": "R11",
-      "rule": "Hand to a person",
-      "text": "An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision."
-    },
-    {
-      "id": "R4",
-      "rule": "Final sale",
-      "text": "Final-sale items cannot be returned unless defective."
-    },
-    {
-      "id": "R3",
-      "rule": "Defects",
-      "text": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
-    },
-    {
       "id": "R2",
-      "rule": "Late returns",
+      "rule": "Late returns between day 31 and day 60 for unused items get store credit or an exchange, not a refund. After day 60, no return unless R3 applies.",
       "text": "Unused items returned on day 31 to day 60 get store credit or an exchange, not a refund. After day 60, no return unless R3 applies."
     },
     {
-      "id": "R10",
-      "rule": "Approval",
-      "text": "Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+      "id": "R3",
+      "rule": "Defective items within 1 year get a replacement first; if out of stock or declined, refund in full.",
+      "text": "An item defective in normal use is covered for 1 year from delivery, worn or not. Offer a replacement first; if it is out of stock or declined, refund the item in full."
     },
     {
-      "id": "R7",
-      "rule": "Incomplete returns",
-      "text": "An item returned without parts it was sold with gets a 15% deduction on that item."
+      "id": "R4",
+      "rule": "Final-sale items cannot be returned unless defective.",
+      "text": "Final-sale items cannot be returned unless defective."
     },
     {
       "id": "R5",
-      "rule": "Shipping",
-      "text": "When the return is Halden Trail's error (wrong item, damaged on arrival, defective), the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
+      "rule": "Shipping fees and label fees deduction based on error status.",
+      "text": "When the return is Halden Trail's error, the label is free and the original shipping fee is refunded. Otherwise the shipping fee is not refunded and an $8 label fee is deducted once per return."
     },
     {
       "id": "R6",
-      "rule": "Cap",
+      "rule": "Refund or credit never exceeds what was paid less already refunded amounts.",
       "text": "A refund or credit never exceeds what was paid for the returned items, less anything already refunded on them."
+    },
+    {
+      "id": "R7",
+      "rule": "Incomplete returns with missing parts get a 15% deduction on that item.",
+      "text": "An item returned without parts it was sold with gets a 15% deduction on that item."
+    },
+    {
+      "id": "R10",
+      "rule": "Single refund or credit above $250 waits for approval in #refund-approvals.",
+      "text": "Any single refund or credit above $250 waits for approval in #refund-approvals. $250 exactly does not."
+    },
+    {
+      "id": "R11",
+      "rule": "Hand to a person for special incidents, legal threats, payment disputes, or excessive recent returns.",
+      "text": "An injury or safety incident; a legal threat; an open payment dispute; more than 3 returns by the same customer in the last 90 days. Those tickets come to my team: pass them to a person and make no refund decision."
     }
   ],
   "examples": [
     {
       "input": {
-        "ticket_id": "T-100",
-        "customer_email": "test@example.com",
-        "message": "I want to return my jacket.",
-        "order_data": "{\"order_id\": \"O-1\", \"delivery_date\": \"2026-11-01\", \"items\": [{\"name\": \"Jacket\", \"price_cents\": 10000, \"final_sale\": false}]}",
-        "return_items": "[{\"name\": \"Jacket\", \"condition\": \"unused\", \"missing_parts\": false}]",
-        "virtual_now": "2026-11-10T00:00:00Z"
+        "days_since_delivery": 45,
+        "paid_cents": 10000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": false,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 1,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
       },
       "output": {
-        "decision": "refund",
-        "reasoning": "Returned within window, unused, under $250 approval limit.",
-        "status": "solved",
-        "reply_message": "Your refund has been processed according to our standard returns policy (R2). Halden Trail Support"
+        "action": "store_credit",
+        "amount_cents": 9200,
+        "rules": [
+          "R2",
+          "R5",
+          "R6"
+        ]
       },
       "rule": "R2"
+    },
+    {
+      "input": {
+        "days_since_delivery": 100,
+        "paid_cents": 15000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": true,
+        "defect_within_one_year": true,
+        "is_unused": false,
+        "missing_parts": false,
+        "halden_trail_error": true,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": true
+      },
+      "output": {
+        "action": "refund",
+        "amount_cents": 15000,
+        "rules": [
+          "R3",
+          "R5",
+          "R6"
+        ]
+      },
+      "rule": "R3"
+    },
+    {
+      "input": {
+        "days_since_delivery": 10,
+        "paid_cents": 8000,
+        "already_refunded_cents": 0,
+        "is_final_sale": true,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": false,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "reject",
+        "amount_cents": 0,
+        "rules": [
+          "R4"
+        ]
+      },
+      "rule": "R4"
+    },
+    {
+      "input": {
+        "days_since_delivery": 5,
+        "paid_cents": 10000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": false,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "refund",
+        "amount_cents": 9200,
+        "rules": [
+          "R5",
+          "R6"
+        ]
+      },
+      "rule": "R5"
+    },
+    {
+      "input": {
+        "days_since_delivery": 5,
+        "paid_cents": 5000,
+        "already_refunded_cents": 2000,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": true,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "refund",
+        "amount_cents": 3000,
+        "rules": [
+          "R6"
+        ]
+      },
+      "rule": "R6"
+    },
+    {
+      "input": {
+        "days_since_delivery": 5,
+        "paid_cents": 10000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": true,
+        "halden_trail_error": true,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "refund",
+        "amount_cents": 8500,
+        "rules": [
+          "R7",
+          "R6"
+        ]
+      },
+      "rule": "R7"
+    },
+    {
+      "input": {
+        "days_since_delivery": 5,
+        "paid_cents": 30000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": true,
+        "injury_safety_incident": false,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "request_approval",
+        "amount_cents": 30000,
+        "rules": [
+          "R10",
+          "R6"
+        ]
+      },
+      "rule": "R10"
+    },
+    {
+      "input": {
+        "days_since_delivery": 5,
+        "paid_cents": 10000,
+        "already_refunded_cents": 0,
+        "is_final_sale": false,
+        "is_defective": false,
+        "defect_within_one_year": false,
+        "is_unused": true,
+        "missing_parts": false,
+        "halden_trail_error": false,
+        "injury_safety_incident": true,
+        "legal_threat": false,
+        "open_payment_dispute": false,
+        "customer_returns_last_90_days": 0,
+        "is_gift_return": false,
+        "replacement_out_of_stock_or_declined": false
+      },
+      "output": {
+        "action": "hand_to_person",
+        "amount_cents": 0,
+        "rules": [
+          "R11"
+        ]
+      },
+      "rule": "R11"
     }
   ]
 }
